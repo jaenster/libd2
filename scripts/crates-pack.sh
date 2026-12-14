@@ -18,7 +18,7 @@ crate="${repo_root}/packages/rust/libd2"
 engine="${crate}/engine"
 
 # The combined native (packages/wasm) and its transitive path dependencies, per build.zig.zon.
-packages=(wasm drlg pathfinding item itemdraw net util save core data formats)
+packages=(wasm drlg pathfinding world item itemdraw net util save core data formats)
 
 rm -rf "$engine"
 for pkg in "${packages[@]}"; do
@@ -29,6 +29,9 @@ for pkg in "${packages[@]}"; do
     [ -e "$src" ] || continue
     cp -R "$src" "${engine}/${pkg}/"
   done
+  # util is the exception: its lib.zig imports its test files by name, and zig resolves an
+  # @import even inside a test block of a build that runs no tests, so they have to travel.
+  [ "$pkg" = util ] && continue
   rm -rf "${engine}/${pkg}/src/golden" "${engine}/${pkg}/src/testdata"
   find "${engine}/${pkg}" -name '*_test.zig' -o -name 'verify_tests.zig' | xargs -r rm -f
 done
