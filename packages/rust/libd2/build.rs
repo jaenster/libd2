@@ -30,7 +30,7 @@ fn main() {
     let packages = drlg.parent().unwrap().to_path_buf();
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
 
-    for pkg in ["wasm", "drlg", "pathfinding", "item", "itemdraw", "net", "util", "core", "data", "formats", "save"] {
+    for pkg in ["wasm", "drlg", "pathfinding", "world", "item", "itemdraw", "net", "util", "core", "data", "formats", "save"] {
         println!("cargo:rerun-if-changed={}", packages.join(pkg).join("src").display());
         println!("cargo:rerun-if-changed={}", packages.join(pkg).join("include").display());
     }
