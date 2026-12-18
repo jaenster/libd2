@@ -334,7 +334,7 @@ pub const World = struct {
             0x6b, 0x6c => self.applyMonsterMove(buf, 0x0c, 0x0e), // MonsterBeginCastWalk / CastStationary
             0x6d => self.applyUnitMoveTo(buf), // PATH_MoveUnitToPoint x@5 y@7
             0x95 => self.applyLife(buf, false),
-            0x96 => self.applyLife(buf, false), // same bit-packed shape; also carries stamina
+            0x96 => self.applyStaminaPlace(buf),
 
             0x9c => self.applyItemAction(buf), // into the world / a container
             0x9d => self.applyItemAction(buf), // out of a container: equip, unequip, socket, swap
@@ -516,6 +516,25 @@ pub const World = struct {
             }
         }
         note("  world: life hp={d} mp={d} stam={d} at ({d},{d})\n", .{ self.local_hp, self.local_mp, self.local_stamina, x, y });
+    }
+
+    // 0x96 @0045DC50 (sent by SendPlayerCommonStatChangeSmall @0053C3F0): 9 bytes, bit-packed LSB-first:
+    // opcode 8, stamina u15, x u16, y u16, dx u8, dy u8 (71 bits). No hp or mana: the server sends it
+    // instead of a 0x95 when only stamina changed, so a running player's place mostly comes this way.
+    fn applyStaminaPlace(self: *World, buf: []const u8) void {
+        if (buf.len < 9) return;
+        var r = BitReader.init(buf);
+        _ = r.read(8); // opcode byte
+        self.local_stamina = @intCast(r.read(15));
+        const x: u16 = @intCast(r.read(16));
+        const y: u16 = @intCast(r.read(16));
+        if (self.local_player_guid) |g| {
+            if (self.units.getPtr(unitKey(@backingInt(UnitType.player), g))) |u| {
+                u.x = x;
+                u.y = y;
+            }
+        }
+        note("  world: stamina {d} at ({d},{d})\n", .{ self.local_stamina, x, y });
     }
 
     // 0x1D/0x1E/0x1F stat update (shared handler @0045D780): [id][statId u8][value] where the
@@ -1110,6 +1129,36 @@ test "Life (0x95) decodes hp/mp/stamina and repositions local player" {
     const u = w.units.getPtr((@as(u64, 0) << 32) | 0x2000).?;
     try std.testing.expectEqual(@as(u16, 5000), u.x);
     try std.testing.expectEqual(@as(u16, 6000), u.y);
+}
+
+test "0x96 is 9 bytes: stamina and the local player's place, hp and mana kept" {
+    const BitWriter = core.bitreader.BitWriter;
+    var w = World.init(std.testing.allocator);
+    defer w.deinit();
+    var mk: [26]u8 = @splat(0);
+    mk[0] = 0x59;
+    std.mem.writeInt(u32, mk[1..5], 0x2000, .little);
+    std.mem.writeInt(u16, mk[22..24], 1, .little);
+    std.mem.writeInt(u16, mk[24..26], 1, .little);
+    w.apply(&mk);
+    w.local_hp = 100;
+    w.local_mp = 50;
+    // as SendPlayerCommonStatChangeSmall writes it: stamina 84, (5933, 4699), deltas 0
+    var buf: [9]u8 = @splat(0);
+    var bw = BitWriter.init(&buf);
+    bw.write(0x96, 8);
+    bw.write(84, 15);
+    bw.write(5933, 16);
+    bw.write(4699, 16);
+    bw.write(0, 8);
+    bw.write(0, 8);
+    w.apply(&buf);
+    try std.testing.expectEqual(@as(u16, 84), w.local_stamina);
+    try std.testing.expectEqual(@as(u16, 100), w.local_hp);
+    try std.testing.expectEqual(@as(u16, 50), w.local_mp);
+    const u = w.units.getPtr((@as(u64, 0) << 32) | 0x2000).?;
+    try std.testing.expectEqual(@as(u16, 5933), u.x);
+    try std.testing.expectEqual(@as(u16, 4699), u.y);
 }
 
 test "stat family decodes real Sorceress starting stats (from a live capture)" {
