@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: artifacts, pattern: nuget-*, merge-multiple: true }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }

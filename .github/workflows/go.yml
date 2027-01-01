@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: artifacts, pattern: go-*, merge-multiple: true }
       - uses: actions/setup-go@v5
         with: { go-version: '1.24' }
@@ -92,7 +92,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: "libd2-go-${{ inputs.version }}", path: libd2-go }
       - uses: actions/setup-go@v5
         with: { go-version: '1.24' }
@@ -116,7 +116,7 @@ jobs:
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: "libd2-go-${{ inputs.version }}", path: libd2-go }
       - name: Push to the module repository
         working-directory: libd2-go
