@@ -83,7 +83,7 @@ jobs:
       # The item-drawing fixtures every binding's tests compare against are generated, not committed.
       - name: Generate the binding fixtures
         run: cd packages/itemdraw && zig build fixtures
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: '1.24' }
 
       # `packages/go/**/natives/` is gitignored, so a checkout has no library to embed and every
