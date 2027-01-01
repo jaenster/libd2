@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { path: artifacts, pattern: nuget-*, merge-multiple: true }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: '8.0.x' }
 
       - name: Pack

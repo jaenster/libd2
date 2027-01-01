@@ -115,7 +115,7 @@ jobs:
       # The item-drawing fixtures every binding's tests compare against are generated, not committed.
       - name: Generate the binding fixtures
         run: cd packages/itemdraw && zig build fixtures
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: '8.0.x' }
       - name: Build the natives
         run: |
